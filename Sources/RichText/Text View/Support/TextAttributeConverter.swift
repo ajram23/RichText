@@ -32,22 +32,41 @@ enum TextAttributeConverter {
                 attributes.merge(AttributeContainer([.font : defaultFont]), mergePolicy: .keepCurrent)
             }
             
-            attributes.mergeParagraphStyle(mergePolicy: .keepCurrent) { paragraphStyle in
-                paragraphStyle.alignment = NSTextAlignment(
-                    configuration.multilineTextAlignment,
-                    layoutDirection: configuration.layoutDirection
-                )
-                paragraphStyle.lineSpacing = configuration.lineSpacing
-                paragraphStyle.allowsDefaultTighteningForTruncation = configuration.allowsTightening
-                paragraphStyle.baseWritingDirection = NSWritingDirection(configuration.layoutDirection)
-                paragraphStyle.lineBreakMode = NSLineBreakMode(
-                    configuration.truncationMode,
-                    lineLimit: configuration.lineLimit
-                )
+            // A run holds one paragraph style object, so environment values fill only
+            // the fields the content left at their defaults; the content's own values win.
+            attributes.mergeParagraphStyle(mergePolicy: .keepNew) { paragraphStyle in
+                let defaultStyle = NSParagraphStyle.default
+                if paragraphStyle.alignment == defaultStyle.alignment {
+                    paragraphStyle.alignment = NSTextAlignment(
+                        configuration.multilineTextAlignment,
+                        layoutDirection: configuration.layoutDirection
+                    )
+                }
+                if paragraphStyle.lineSpacing == defaultStyle.lineSpacing {
+                    paragraphStyle.lineSpacing = configuration.lineSpacing
+                }
+                if paragraphStyle.allowsDefaultTighteningForTruncation == defaultStyle.allowsDefaultTighteningForTruncation {
+                    paragraphStyle.allowsDefaultTighteningForTruncation = configuration.allowsTightening
+                }
+                if paragraphStyle.baseWritingDirection == defaultStyle.baseWritingDirection {
+                    paragraphStyle.baseWritingDirection = NSWritingDirection(configuration.layoutDirection)
+                }
+                if paragraphStyle.lineBreakMode == defaultStyle.lineBreakMode {
+                    paragraphStyle.lineBreakMode = NSLineBreakMode(
+                        configuration.truncationMode,
+                        lineLimit: configuration.lineLimit
+                    )
+                }
                 if let lineHeightSetting = configuration.lineHeightSetting {
-                    paragraphStyle.minimumLineHeight = lineHeightSetting.minimum
-                    paragraphStyle.maximumLineHeight = lineHeightSetting.maximum
-                    paragraphStyle.lineHeightMultiple = lineHeightSetting.multiple
+                    if paragraphStyle.minimumLineHeight == defaultStyle.minimumLineHeight {
+                        paragraphStyle.minimumLineHeight = lineHeightSetting.minimum
+                    }
+                    if paragraphStyle.maximumLineHeight == defaultStyle.maximumLineHeight {
+                        paragraphStyle.maximumLineHeight = lineHeightSetting.maximum
+                    }
+                    if paragraphStyle.lineHeightMultiple == defaultStyle.lineHeightMultiple {
+                        paragraphStyle.lineHeightMultiple = lineHeightSetting.multiple
+                    }
                 }
             }
             
