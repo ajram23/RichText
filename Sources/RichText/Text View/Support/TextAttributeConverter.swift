@@ -152,7 +152,14 @@ enum TextAttributeConverter {
                 #endif
             }
             
-            #if canImport(UIKit)
+            #if canImport(AppKit)
+            // NSFont isn't Sendable, so the run's font is read and written through attribute dictionaries.
+            if let runAttributes = try? [NSAttributedString.Key: Any](run.attributes, including: \.appKit),
+               let font = runAttributes[.font] as? NSFont {
+                let resolvedFont: NSFont = (font as CTFont).applyingInlinePresentationIntent(intent) as NSFont
+                attributes.merge(AttributeContainer([.font: resolvedFont]))
+            }
+            #elseif canImport(UIKit)
             if let font = run.uiKit.font {
                 let ctFont: CTFont = font
                 attributes.uiKit.font = ctFont.applyingInlinePresentationIntent(intent)
@@ -237,6 +244,20 @@ fileprivate extension CTFont {
             }
             
             resolvedFont = updatedFont
+        }
+        
+        // Light and thin faces have no bold variant the bold trait reaches, so strong emphasis asks for the bold weight.
+        if intent.contains(.stronglyEmphasized),
+           !CTFontGetSymbolicTraits(resolvedFont).contains(.traitBold) {
+            let traits: [CFString: Any] = [
+                kCTFontWeightTrait: PlatformFont.Weight.bold.rawValue,
+                kCTFontSymbolicTrait: CTFontGetSymbolicTraits(resolvedFont).union(.traitBold).rawValue
+            ]
+            let descriptor = CTFontDescriptorCreateCopyWithAttributes(
+                CTFontCopyFontDescriptor(resolvedFont),
+                [kCTFontTraitsAttribute: traits] as CFDictionary
+            )
+            resolvedFont = CTFontCreateWithFontDescriptor(descriptor, CTFontGetSize(resolvedFont), nil)
         }
         
         return resolvedFont
