@@ -59,6 +59,12 @@ struct _TextView_AppKit: NSViewRepresentable {
         init(_ parent: _TextView_AppKit) {
             self.parent = parent
         }
+
+        // The text view is read-only, so it offers no menu of its own; the right-click goes up the
+        // responder chain and a `.contextMenu` on an enclosing SwiftUI view shows, as it does for `Text`.
+        func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+            nil
+        }
     }
 }
 #endif
