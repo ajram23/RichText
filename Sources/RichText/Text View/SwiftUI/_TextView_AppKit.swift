@@ -23,6 +23,8 @@ struct _TextView_AppKit: NSViewRepresentable {
         // Behavior
         textView.isEditable = false
         textView.usesAdaptiveColorMappingForDarkAppearance = true
+        // Link text keeps the color and underline from its own attributes; only the link cursor applies on top.
+        textView.linkTextAttributes = textView.linkTextAttributes?.filter { $0.key == .cursor }
         
         // Sizing
         textView.textContainerInset = .zero
