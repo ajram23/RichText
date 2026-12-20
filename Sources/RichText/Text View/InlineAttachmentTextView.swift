@@ -43,6 +43,14 @@ final class InlineAttachmentTextView: PlatformTextView {
             mutable.replaceCharacters(in: subrange, with: nsAttrString)
         }
         
+        // Word joiners only keep text together on a line; copied text drops them.
+        mutable.mutableString.replaceOccurrences(
+            of: "\u{2060}",
+            with: "",
+            options: [],
+            range: NSRange(location: 0, length: mutable.length)
+        )
+        
         return mutable
     }
     

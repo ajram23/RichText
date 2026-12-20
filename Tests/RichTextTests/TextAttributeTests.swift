@@ -95,6 +95,28 @@ struct TextAttributeTests {
         #expect(linkAttributes[.cursor] != nil)
     }
 
+    @Test("Copies inline views as their replacement text, without word joiners")
+    @MainActor
+    func copiedTextDropsWordJoiners() throws {
+        let hosting = NSHostingView(rootView: TextView {
+            "Read "
+            InlineView(id: "icon", replacement: AttributedString()) { Image(systemName: "globe") }
+            "\u{2060}the docs"
+        }.frame(width: 300))
+        let window = NSWindow(contentRect: NSRect(x: -9000, y: -9000, width: 300, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = hosting
+        hosting.layoutSubtreeIfNeeded()
+
+        func textViews(in view: NSView) -> [NSTextView] {
+            (view as? NSTextView).map { [$0] } ?? view.subviews.flatMap(textViews)
+        }
+        let textView = try #require(textViews(in: hosting).first)
+        textView.selectAll(nil)
+        let copied = textView.attributedSubstring(forProposedRange: textView.selectedRange(), actualRange: nil)?.string
+
+        #expect(copied == "Read the docs")
+    }
+
     @Test("Replaces inline views with their replacement text")
     @MainActor
     func replacesInlineViews() throws {
