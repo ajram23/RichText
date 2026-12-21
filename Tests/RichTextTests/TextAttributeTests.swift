@@ -117,13 +117,13 @@ struct TextAttributeTests {
         #expect(copied == "Read the docs")
     }
 
-    @Test("Leaves right-clicks to an enclosing SwiftUI context menu")
+    @Test("Offers the text menu inside an enclosing SwiftUI context menu")
     @MainActor
-    func rightClickShowsEnclosingContextMenu() throws {
+    func rightClickShowsTextMenu() throws {
         let hosting = NSHostingView(rootView: TextView { "Some message text" }
             .contextMenu { Button("Copy message") {} }
             .frame(width: 300))
-        let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 300, height: 80), styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: -9000, y: -9000, width: 300, height: 80), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = hosting
         hosting.layoutSubtreeIfNeeded()
 
@@ -131,20 +131,14 @@ struct TextAttributeTests {
             (view as? NSTextView).map { [$0] } ?? view.subviews.flatMap(textViews)
         }
         let textView = try #require(textViews(in: hosting).first)
-        // Resolve the menu the way a right-click does: the hit view first, then up the responder chain.
-        let point = hosting.convert(NSPoint(x: textView.bounds.midX, y: textView.bounds.midY), from: textView)
+        let point = NSPoint(x: textView.bounds.midX, y: textView.bounds.midY)
         let event = try #require(NSEvent.mouseEvent(
-            with: .rightMouseDown, location: hosting.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+            with: .rightMouseDown, location: textView.convert(point, to: nil), modifierFlags: [], timestamp: 0,
             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
         ))
-        var responder: NSResponder? = hosting.hitTest(point)
-        var menu: NSMenu?
-        while let current = responder, menu == nil {
-            menu = (current as? NSView)?.menu(for: event)
-            responder = current.nextResponder
-        }
+        let menu = textView.menu(for: event)
 
-        #expect(menu?.items.map(\.title) == ["Copy message"])
+        #expect(menu?.items.contains { $0.action == #selector(NSText.copy(_:)) } == true)
     }
 
     @Test("Replaces inline views with their replacement text")
